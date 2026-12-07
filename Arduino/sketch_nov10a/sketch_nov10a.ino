@@ -3,20 +3,7 @@
 
 const char* ssid = "BPstudent";
 const char* pass = "studentuse";
-const char* host = "from flask import Flask, request
-
-app = Flask(__name__)
-
-@app.route("/hello", methods=["POST"])
-def hello():
-   data = request.get_json(silent=True) or {}
-   fname = data.get("firstname", "(not provided)")
-   lname = data.get("lastname", "(not provided)")
-   print(f"POST received {fname} {lname}")
-   return {"Full Name": f"{fname} {lname}"}, 200
-
-if __name__ == "__main__":
-   app.run(host="0.0.0.0", port=3000, debug=True);
+const char* host = "10.30.1.11";
 const int port = 5000;
 
 WiFiClient client;
@@ -51,20 +38,6 @@ void setup() {
     delay(100);
   }
 
-  // Build the body first so we can measure it for Content-Length
-  String body = "{\"pir\":\"True\",\"magnet\":\"True\"}";
-
-  if (client.connect(host, port)) {
-    client.println("POST /hello HTTP/1.1");
-    client.print("Host: ");
-    client.println(host);
-    client.println("Content-Type: application/json");
-    client.print("Content-Length: ");
-    client.println(body.length());
-    client.println("Connection: close");
-    client.println();     
-    client.print(body);     
-  }
 
  
 }
@@ -96,9 +69,26 @@ void loop() {
    here=false;
    
  }
+
+  // Build the body first so we can measure it for Content-Length
+  String body = String("{\"pir\":\"") + here + "\",\"magnet\":\"" + reed + "\"}";
+
+
+  if (client.connect(host, port)) {
+    client.println("POST /sensors HTTP/1.1");
+    client.print("Host: ");
+    client.println(host);
+    client.println("Content-Type: application/json");
+    client.print("Content-Length: ");
+    client.println(body.length());
+    client.println("Connection: close");
+    client.println();     
+    client.print(body);     
+  }
  while (client.available()) {
     Serial.write(client.read());
   }
+
 }
 
 

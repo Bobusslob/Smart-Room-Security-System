@@ -1,4 +1,3 @@
-
 from flask import Flask, render_template, request,jsonify
 import sqlite3
 
@@ -18,16 +17,9 @@ def init_db():
 init_db()
 @app.route('/')
 
-@app.route("/detector")
-def detector():
-    with sqlite3.connect(DB) as conn: 
-        data = conn.execute(
-            'SELECT pir, magnet FROM sensor_data ORDER BY magnet DESC LIMIT 5'
-        ).fetchall()
-    return render_template('detector.html',data=data)
-
-@app.route('/api/sensors', methods=['POST'])
+@app.route('/sensors', methods=['POST'])
 def sensors():
+    print("in sensors")
     data = request.get_json(silent=True) or {}
     pir = data.get('pir')
     magnet = data.get('magnet')
@@ -53,6 +45,18 @@ def sensors():
                 (pir, magnet)
             )
         return {"seen": f"{pir} {magnet}"}
+    else:
+        return {"nothing seen": f"{pir} {magnet}"}, 200
+
+
+@app.route("/detector")
+def detector():
+    with sqlite3.connect(DB) as conn: 
+        data = conn.execute(
+            'SELECT pir, magnet FROM sensor_data ORDER BY magnet DESC LIMIT 5'
+        ).fetchall()
+    return render_template('detector.html',data=data)
+
 
 if __name__=='__main__':
-    app.run(debug=True)
+    app.run(host="0.0.0.0", port=5000,debug=True)
