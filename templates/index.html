@@ -1,0 +1,27 @@
+
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Active Orders </title>
+        <link rel="stylesheet" href="{{ url_for('static', filename='active.css') }}">
+    </head>
+    <body>
+        <table style="width:100%">
+            <tr>
+              <th>Pir</th>
+              <th>Reed</th>
+              <th>Time Seen</th>
+
+ 
+
+            </tr>
+            {%for sensors_data in data%}
+               <tr>
+                 <td>{{sensors_data[0]}}</td>
+                 <td>{{sensors_data[1]}}</td>
+                 <td>{{sensors_data[2]}}</td>
+
+            {%endfor%}
+          </table>          
+    </body>
+</html>

@@ -1,20 +1,19 @@
 from flask import Flask, render_template, request,jsonify
 import sqlite3
-
+import datetime
 app = Flask(__name__)
 DB = 'sensor_data.db'
 
-def init_db():
-    with sqlite3.connect(DB) as conn:
-        conn.execute('''
-            CREATE TABLE IF NOT EXISTS sensor_data (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                pir TEXT NOT NULL,
-                magnet TEXT NOT NULL
-            )
-        ''')
+connect = sqlite3.connect('sensor_data.db')
+connect.execute('''
+    CREATE TABLE IF NOT EXISTS sensors_data (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        pir TEXT NOT NULL,
+        magnet TEXT NOT NULL,
+        time TEXT NOT NULL
+    )
+''')
 
-init_db()
 @app.route('/')
 
 @app.route('/sensors', methods=['POST'])
@@ -23,39 +22,67 @@ def sensors():
     data = request.get_json(silent=True) or {}
     pir = data.get('pir')
     magnet = data.get('magnet')
-    if pir==True:
+    time=datetime.datetime.now(datetime.timezone.utc)
+    print(type(pir))
+    print(magnet)
+    if magnet=="1" and pir=="1":
+            pir="Active"
+            magnet="Active"
+            with sqlite3.connect(DB) as conn:
+                print("inserting into sensors")
+                conn.execute(
+                    'INSERT INTO sensors_data (pir, magnet,time) VALUES (?, ?,?)',
+                    (pir, magnet, time.isoformat(" "))
+                )
+                conn.commit()
+            return {"seen": f"{pir} {magnet}"}
+    elif pir=="1" and magnet=="0":
+        pir="Active"
+        magnet="broken"
         with sqlite3.connect(DB) as conn:
+            print("inserting into sensors")
             conn.execute(
-                'INSERT INTO sensor_data (pir) VALUES (?)',
-                (pir)
+                'INSERT INTO sensors_data (pir, magnet,time) VALUES (?, ?,?)',
+                (pir, magnet, time.isoformat(" "))
                 
             )
+            conn.commit()
         return {"seen": f"{pir}"}
-    if magnet==True:
+    elif magnet=="1" and pir=="0":
+        magnet="Active"
+        pir="inactive"
         with sqlite3.connect(DB) as conn:
+            print("inserting into sensors")
             conn.execute(
-                'INSERT INTO sensor_data (magnet) VALUES (?)',
-                (magnet)
+                'INSERT INTO sensors_data (pir, magnet,time) VALUES (?, ?,?)',
+                                (pir, magnet, time.isoformat(" "))
             )
+            conn.commit()
         return {"seen": f"{magnet}"}
-    elif magnet==True and pir==True:
+    elif magnet=="0" and pir=="0":
+        pir="inactive"
+        magnet="broken"
         with sqlite3.connect(DB) as conn:
+            print("inserting into sensors")
             conn.execute(
-                'INSERT INTO sensor_data (pir, magnet) VALUES (?, ?)',
-                (pir, magnet)
+                'INSERT INTO sensors_data (pir, magnet,time) VALUES (?, ?,?)',
+                (pir, magnet, time.isoformat(" "))
             )
-        return {"seen": f"{pir} {magnet}"}
+            conn.commit()
+        return {"seen": f"{magnet}"}
     else:
-        return {"nothing seen": f"{pir} {magnet}"}, 200
+        print("not inserting")
+        return render_template('index.html',data=data)
 
 
-@app.route("/detector")
-def detector():
+@app.route("/index")
+def index():
     with sqlite3.connect(DB) as conn: 
         data = conn.execute(
-            'SELECT pir, magnet FROM sensor_data ORDER BY magnet DESC LIMIT 5'
+            'SELECT * FROM sensors_data'
         ).fetchall()
-    return render_template('detector.html',data=data)
+    print(data)
+    return render_template('index.html',data=data)
 
 
 if __name__=='__main__':
